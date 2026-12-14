@@ -5,11 +5,8 @@ import {
   FiDownload,
   FiMail,
   FiPhone,
-  FiMapPin,
   FiCopy,
   FiCheck,
-  FiBriefcase,
-  FiClock,
 } from '../ui/Icons';
 
 // Import technology SVG icons
@@ -90,102 +87,24 @@ const IconCursor = () => (
   </svg>
 );
 
-function Typewriter({
-  text,
-  delay = 0,
-  speed = 20,
-  active = false,
-  skip = false,
-  onComplete,
-}: {
-  text: string;
-  delay?: number;
-  speed?: number;
-  active?: boolean;
-  skip?: boolean;
-  onComplete?: () => void;
-}) {
-  const [count, setCount] = useState(skip ? text.length : 0);
-  const [start, setStart] = useState(skip);
-
-  useEffect(() => {
-    if (skip) {
-      setCount(text.length);
-      setStart(true);
-      if (onComplete) onComplete();
-      return;
-    }
-
-    if (!active) {
-      setCount(0);
-      setStart(false);
-      return;
-    }
-    const timer = setTimeout(() => setStart(true), delay);
-    return () => clearTimeout(timer);
-  }, [active, delay, skip, text.length, onComplete]);
-
-  useEffect(() => {
-    if (skip || !start) return;
-    if (count < text.length) {
-      const currentChar = text[count];
-      let charDelay = Math.floor(Math.random() * 14) + speed;
-      if (['.', ',', '·', '✦'].includes(currentChar)) {
-        charDelay += Math.floor(Math.random() * 60) + 50;
-      } else if (currentChar === ' ') {
-        charDelay += Math.floor(Math.random() * 20) + 15;
-      }
-
-      const charTimer = setTimeout(() => setCount((prev) => prev + 1), charDelay);
-      return () => clearTimeout(charTimer);
-    } else if (count >= text.length && onComplete) {
-      onComplete();
-    }
-  }, [start, count, text, speed, skip, onComplete]);
-
-  const displayed = text.slice(0, count);
-  const isTyping = !skip && start && count < text.length;
-
-  return (
-    <span className="inline whitespace-normal">
-      {displayed}
-      {isTyping && (
-        <span className="w-2 h-2 rounded-full bg-ink animate-pulse-soft inline-block ml-1 self-center shrink-0 shadow-xs"></span>
-      )}
-    </span>
-  );
-}
-
 export function Hero({ splashFinished }: { splashFinished?: boolean }) {
-  const wasSplashActive = useRef<boolean>(splashFinished === false);
-
-  const [skipTypewriter] = useState<boolean>(() => {
-    return splashFinished === true && !wasSplashActive.current;
-  });
-
-  const [mounted, setMounted] = useState<boolean>(splashFinished !== false || skipTypewriter);
-  const [ctaVisible, setCtaVisible] = useState<boolean>(skipTypewriter);
+  const [mounted, setMounted] = useState<boolean>(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [cursorPos, setCursorPos] = useState({ x: 50, y: 35 });
   const [copiedField, setCopiedField] = useState<'phone' | 'email' | null>(null);
   const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (skipTypewriter) {
-      setMounted(true);
-      setCtaVisible(true);
+    if (splashFinished === false) {
+      setMounted(false);
       return;
     }
 
-    if (splashFinished === true) {
-      const timer = setTimeout(() => {
-        setMounted(true);
-      }, 50);
-      return () => clearTimeout(timer);
-    } else if (splashFinished === false) {
-      setMounted(false);
-      setCtaVisible(false);
-    }
-  }, [splashFinished, skipTypewriter]);
+    const timer = setTimeout(() => {
+      setMounted(true);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [splashFinished]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (!heroRef.current) return;
@@ -195,10 +114,16 @@ export function Hero({ splashFinished }: { splashFinished?: boolean }) {
     const offsetX = (e.clientX - centerX) / (rect.width / 2);
     const offsetY = (e.clientY - centerY) / (rect.height / 2);
     setMousePos({ x: offsetX, y: offsetY });
+
+    // Track percentage for Raycast-style interactive spotlight
+    const pctX = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+    const pctY = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+    setCursorPos({ x: pctX, y: pctY });
   };
 
   const handleMouseLeave = () => {
     setMousePos({ x: 0, y: 0 });
+    setCursorPos({ x: 50, y: 35 });
   };
 
   const handleCopy = (text: string, field: 'phone' | 'email') => {
@@ -261,329 +186,250 @@ export function Hero({ splashFinished }: { splashFinished?: boolean }) {
       onMouseLeave={handleMouseLeave}
       className="flex flex-col justify-center pb-4 relative overflow-x-clip bg-background"
     >
-      {/* Background Micro-Grid */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {/* Background Atmosphere: Rich Sky Gradient + Giant Watermark + Studio Backlight + Raycast Spotlight */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
+        {/* 1. Base Gradient with Visible Morning Sky Blue & Counter-Parallax Tilt */}
         <div
-          className="absolute inset-0 bg-hero-grid opacity-30 transition-transform duration-300 ease-out"
+          className="absolute -inset-x-12 -inset-y-10 transition-transform duration-700 ease-out will-change-transform"
           style={{
-            transform: `translate3d(${mousePos.x * 2}px, ${mousePos.y * 2}px, 0)`
+            transform: `translate3d(${-mousePos.x * 22}px, ${-mousePos.y * 16}px, 0)`,
+            background: `linear-gradient(${135 + mousePos.x * 8}deg, #B8DBFA 0%, #CEE6FC 22%, #E4F1FD 48%, #F2F8FE 75%, #CCE4FB 100%)`,
           }}
-        ></div>
+        />
+
+        {/* 2. Ambient Studio Backlight directly behind the 3D ID Badge */}
+        <div
+          className="absolute right-[2%] lg:right-[8%] top-[10%] w-[500px] h-[540px] rounded-full blur-3xl pointer-events-none transition-transform duration-700 ease-out will-change-transform"
+          style={{
+            transform: `translate3d(${-mousePos.x * 12}px, ${-mousePos.y * 10}px, 0)`,
+            background: 'radial-gradient(circle, rgba(10, 102, 194, 0.18) 0%, rgba(184, 219, 250, 0.10) 45%, transparent 70%)',
+          }}
+        />
+
+        {/* 3. Giant Architectural Editorial Watermark: "PANKAJ PEDE" across the upper background */}
+        {/* <div
+          className="absolute inset-x-0 top-[12%] sm:top-[15%] lg:top-[18%] flex items-center justify-center pointer-events-none select-none transition-transform duration-700 ease-out will-change-transform"
+          style={{
+            transform: `translate3d(${-mousePos.x * 14}px, ${-mousePos.y * 10}px, 0)`,
+          }}
+        >
+          <span
+            className="font-display font-extrabold uppercase tracking-[-0.03em] whitespace-nowrap leading-none select-none text-center"
+            style={{
+              fontSize: 'clamp(64px, 13vw, 195px)',
+              color: 'rgba(10, 102, 194, 0.085)',
+              textShadow: '0 2px 8px rgba(10, 102, 194, 0.04)',
+            }}
+          >
+            PANKAJ PEDE
+          </span>
+        </div> */}
+
+        {/* 4. Raycast Dynamic Interactive Spotlight (Soft Aura tracking cursor smoothly) */}
+        <div
+          className="absolute inset-0 transition-opacity duration-500 ease-out"
+          style={{
+            background: `radial-gradient(650px circle at ${cursorPos.x}% ${cursorPos.y}%, rgba(10, 102, 194, 0.14) 0%, rgba(184, 219, 250, 0.06) 45%, transparent 75%)`,
+          }}
+        />
+
+        {/* 5. Background Micro-Grid with Mid-Plane Counter-Parallax */}
+        <div
+          className="absolute inset-0 bg-hero-grid opacity-[0.28] transition-transform duration-500 ease-out will-change-transform"
+          style={{
+            transform: `translate3d(${-mousePos.x * 8}px, ${-mousePos.y * 8}px, 0)`,
+            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 75%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 75%, transparent 100%)',
+          }}
+        />
       </div>
 
       <div className="container mx-auto px-5 lg:px-10 xl:px-14 relative z-10">
 
-        {/* 3-COLUMN EDITORIAL HERO GRID */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 xl:gap-12 items-center">
+        {/* 2-COLUMN BALANCED EDITORIAL HERO GRID */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
 
           {/* ========================================================
-              LEFT COLUMN: THE STORY & PRIMARY CTAs
+              LEFT COLUMN: STORY, VALUE HOOK, SPECS & DIRECT ACTIONS
+              Smooth Slide from Left on Desktop, Clean Open on Mobile
               ======================================================== */}
-          <div className="lg:col-span-4 xl:col-span-4 flex flex-col justify-center text-center lg:text-left items-center lg:items-start order-2 lg:order-1">
+          <div
+            className={`lg:col-span-8 xl:col-span-8 py-5 flex flex-col justify-center text-left items-center lg:items-start order-2 lg:order-1 relative transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${mounted
+              ? 'opacity-100 translate-y-0 lg:translate-x-0'
+              : 'opacity-0 translate-y-3 lg:translate-y-0 lg:-translate-x-8'
+              }`}
+          >
 
-            {/* Top Micro Tag */}
-            <div
-              className={`flex items-center justify-center lg:justify-start gap-2 text-[11px] sm:text-xs font-bold tracking-[0.15em] uppercase text-muted mb-3 sm:mb-4 transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-                }`}
-            >
-              <span className="text-primary ">01 —</span>
-              <span className="text-ink">
-                <Typewriter text="ABOUT & VISION" delay={100} speed={25} active={mounted} skip={skipTypewriter} />
+            {/* Status Eyebrow: Live Availability & Location */}
+            {/* <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/75 border border-border/80 shadow-2xs backdrop-blur-xs mb-3 sm:mb-4 self-center lg:self-start">
+              <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-emerald-600">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Open for opportunities
               </span>
-            </div>
+              <span className="text-muted/50 text-xs">•</span>
+              <span className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-muted">
+                <FiMapPin className="w-3 h-3 text-primary" />
+                Pune, India
+              </span>
+            </div> */}
 
-            {/* Main Name Row: PANKAJ PEDE (Hidden on mobile to avoid repeating name on card directly above) */}
-            <div className="hidden lg:flex items-center justify-start gap-4 sm:gap-5 mb-4 sm:mb-5 group/header">
-              {/* 2-Line Name: PANKAJ PEDE */}
-              <h1 className="font-display text-[30px] sm:text-[38px] xl:text-[46px] font-bold leading-[0.92] text-ink flex flex-col items-center lg:items-start uppercase">
-                <span className="min-h-[1em] block">
-                  <Typewriter text="PANKAJ" delay={500} speed={60} active={mounted} skip={skipTypewriter} />
-                </span>
-                <span className="min-h-[1em] block text-primary">
-                  <Typewriter text="PEDE" delay={1000} speed={60} active={mounted} skip={skipTypewriter} />
-                </span>
-              </h1>
-            </div>
+            {/* Accessible Semantic Heading for SEO & Screen Readers */}
+            <h1 className="sr-only">Pankaj Pede — Senior UX Specialist & Product Strategist</h1>
 
-            {/* Primary Positioning Statement */}
-            <h2
-              className={`font-display text-lg sm:text-xl xl:text-2xl font-bold leading-snug text-ink mb-3 max-w-sm sm:max-w-md transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-                }`}
-              style={{ transitionDelay: skipTypewriter ? '0ms' : '1200ms' }}
-            >
-              <Typewriter
-                text="I design products, not just interfaces."
-                delay={1300}
-                speed={20}
-                active={mounted}
-                skip={skipTypewriter}
-              />
+            {/* Primary Role & Specialization Headline */}
+            <h2 className="text-[24px] sm:text-[30px] xl:text-[36px] font-bold text-ink mb-3 sm:mb-4 text-center lg:text-left">
+              Product Design Specialist
             </h2>
 
-            {/* Narrative Summary (Refined mobile body font to 13.5px for effortless reading) */}
-            <p
-              className={`text-[13.5px] sm:text-sm text-muted font-normal leading-relaxed mb-6 max-w-sm sm:max-w-md mx-auto lg:mx-0 transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-                }`}
-              style={{ transitionDelay: skipTypewriter ? '0ms' : '1800ms' }}
-            >
-              <Typewriter
-                text="Turning complex enterprise problems into simple, valuable experiences. Over 13+ years shaping hybrid cloud platforms, AI workflows, and design systems."
-                delay={1900}
-                speed={16}
-                active={mounted}
-                skip={skipTypewriter}
-                onComplete={() => setCtaVisible(true)}
-              />
+            {/* Narrative Summary with Bold Integrated Specs (Monochrome Black Highlights) */}
+            <p className="text-[13.5px] sm:text-[14.5px] text-muted font-normal leading-relaxed mb-5 max-w-xl text-center lg:text-left">
+              With <strong className="font-semibold text-ink">13+ years of experience</strong> as a{' '}
+              <strong className="font-semibold text-ink">Senior UX Specialist</strong> based in{' '}
+              <strong className="font-semibold text-ink">Pune, India</strong>, currently{' '}
+              <strong className="font-semibold text-ink">open for opportunities</strong> across{' '}
+              <strong className="font-semibold text-ink">Senior UX and Product Management roles</strong>. I specialize in bridging user experience, business strategy, and technical architecture to turn complex enterprise systems into high-impact digital products.
             </p>
 
-            {/* MOBILE ONLY: Credential Pills (Without title, seamlessly supporting bio) */}
-            <div className="lg:hidden flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-4">
-              {/* Experience */}
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-soft border border-border text-[11px] font-medium text-ink shadow-2xs">
-                <FiBriefcase className="w-3 h-3 text-primary" />
-                <span>13+ Years Exp</span>
-              </div>
-
-              {/* Based In */}
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-soft border border-border text-[11px] font-medium text-ink shadow-2xs">
-                <FiMapPin className="w-3 h-3 text-primary" />
-                <span>Pune, India</span>
-              </div>
-
-              {/* Availability */}
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-600 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Available</span>
-              </div>
-            </div>
-
-            {/* Unified Action Suite: Download Resume + Mobile Call/Email Dock */}
-            <div
-              className={`w-full max-w-sm sm:max-w-md mx-auto lg:mx-0 transition-all duration-700 ease-out ${
-                ctaVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              }`}
-              style={{ transitionDelay: skipTypewriter ? '0ms' : '200ms' }}
-            >
+            {/* Unified Action Suite: Download Resume + Phone + Email */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-2.5 mb-5 w-full">
               {/* Primary: Download Resume */}
-              <div className="flex items-center justify-center lg:justify-start mb-2 lg:mb-0">
-                <a
-                  href={resumePdf}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download="PankajPede_Resume.pdf"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-ink text-white hover:bg-primary font-bold text-xs tracking-wider uppercase transition-all duration-300 shadow-sm hover:shadow-md active:scale-95 group"
-                  aria-label="Download Résumé"
-                >
-                  <span>Download Resume</span>
-                  <FiDownload className="w-3.5 h-3.5 group-hover:translate-y-0.5 transition-transform" />
-                </a>
-              </div>
+              <a
+                href={resumePdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                download="PankajPede_Resume.pdf"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-ink text-white hover:bg-primary font-bold text-xs tracking-wider uppercase transition-all duration-300 shadow-sm hover:shadow-md active:scale-95 group"
+                aria-label="Download Résumé"
+              >
+                <span>Download Resume</span>
+                <FiDownload className="w-3.5 h-3.5 group-hover:translate-y-0.5 transition-transform" />
+              </a>
 
-              {/* MOBILE ONLY: Call & Email Action Buttons */}
-              <div className="lg:hidden grid grid-cols-2 gap-2">
+              {/* Phone Action with 1-click copy */}
+              <div className="inline-flex items-center rounded-full border border-border bg-surface hover:border-primary/60 text-ink text-xs font-semibold shadow-2xs transition-all">
                 <a
                   href="tel:+919561311757"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-surface hover:border-primary/60 text-ink text-xs font-semibold shadow-2xs active:scale-95 transition-all"
+                  className="inline-flex items-center gap-1.5 pl-3.5 pr-2 py-2 hover:text-primary transition-colors"
+                  title="Call directly"
                 >
                   <FiPhone className="w-3.5 h-3.5 text-primary" />
-                  <span>Call Directly</span>
+                  <span>+91 95613 11757</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('+919561311757', 'phone')}
+                  className="pr-3 pl-1 py-2 text-muted hover:text-ink transition-colors cursor-pointer"
+                  title="Copy phone number"
+                  aria-label="Copy phone number"
+                >
+                  {copiedField === 'phone' ? (
+                    <FiCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <FiCopy className="w-3 h-3" />
+                  )}
+                </button>
+              </div>
+
+              {/* Email Action with 1-click copy */}
+              <div className="inline-flex items-center rounded-full border border-border bg-surface hover:border-primary/60 text-ink text-xs font-semibold shadow-2xs transition-all">
                 <a
                   href="mailto:pede.pankaj@gmail.com"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-surface hover:border-primary/60 text-ink text-xs font-semibold shadow-2xs active:scale-95 transition-all"
+                  className="inline-flex items-center gap-1.5 pl-3.5 pr-2 py-2 hover:text-primary transition-colors truncate max-w-[160px] sm:max-w-none"
+                  title="Send email"
                 >
-                  <FiMail className="w-3.5 h-3.5 text-primary" />
-                  <span>Email Me</span>
+                  <FiMail className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <span className="truncate">pede.pankaj@gmail.com</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('pede.pankaj@gmail.com', 'email')}
+                  className="pr-3 pl-1 py-2 text-muted hover:text-ink transition-colors cursor-pointer"
+                  title="Copy email address"
+                  aria-label="Copy email address"
+                >
+                  {copiedField === 'email' ? (
+                    <FiCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <FiCopy className="w-3 h-3" />
+                  )}
+                </button>
               </div>
             </div>
 
-          </div>
-
-
-          {/* ========================================================
-              CENTER COLUMN: 3D LANYARD ID CARD BADGE
-              ======================================================== */}
-          <div className="lg:col-span-4 xl:col-span-4 flex justify-center items-center order-1 lg:order-2 pt-0 pb-4 lg:py-0">
-            <HeroIdBadge mousePos={mousePos} />
-          </div>
-
-
-          {/* ========================================================
-              RIGHT COLUMN: QUICK SPECS, CONTACT & SKILLS
-              ======================================================== */}
-          <div className="lg:col-span-4 xl:col-span-4 flex flex-col justify-center text-left order-3 lg:order-3 w-full max-w-md mx-auto lg:max-w-none">
-
-            {/* Quick Specs Container Card */}
-            <div className="p-3">
-
-              {/* DESKTOP ONLY: Quick Specs Header Title */}
-              <div className="hidden lg:flex items-center justify-between pb-3">
-                <span className="text-[11px] font-bold tracking-[0.15em] uppercase text-ink">
-                  QUICK SPECS
+            {/* Streamlined Core Toolkit & Skills */}
+            <div className="w-full pt-3.5 border-t border-dashed border-border/60">
+              {/* <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[10px] font-bold tracking-wider uppercase text-ink">
+                  CORE TOOLKIT & SKILLS
                 </span>
-              </div>
-
-              {/* DESKTOP ONLY: Key-Value Facts Table */}
-              <div className="hidden lg:block text-xs">
-
-                {/* Total Experience */}
-                <div className="flex items-center justify-between py-3 border-b border-dashed border-border/60">
-                  <span className="text-muted font-medium flex items-center gap-1.5">
-                    <FiBriefcase className="w-3 h-3 text-primary" />
-                    Experience
-                  </span>
-                  <span className="font-semibold text-ink ">13+ Years</span>
-                </div>
-
-                {/* Location */}
-                <div className="flex items-center justify-between py-3 border-b border-dashed border-border/60">
-                  <span className="text-muted font-medium flex items-center gap-1.5">
-                    <FiMapPin className="w-3 h-3 text-primary" />
-                    Based In
-                  </span>
-                  <span className="font-semibold text-ink">Pune, India</span>
-                </div>
-
-                {/* Availability */}
-                <div className="flex items-center justify-between py-3 border-b border-dashed border-border/60">
-                  <span className="text-muted font-medium flex items-center gap-1.5">
-                    <FiClock className="w-3 h-3 text-primary" />
-                    Availability
-                  </span>
-                  <span className="font-semibold text-emerald-600 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Open for opportunities
-                  </span>
-                </div>
-
-                {/* Phone */}
-                <div className="flex items-center justify-between py-3 border-b border-dashed border-border/60">
-                  <span className="text-muted font-medium flex items-center gap-1.5">
-                    <FiPhone className="w-3 h-3 text-primary" />
-                    Phone
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href="tel:+919561311757"
-                      className="font-semibold  text-ink hover:text-primary transition-colors"
-                    >
-                      +91 95613 11757
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('+919561311757', 'phone')}
-                      className="text-muted hover:text-ink transition-colors p-1"
-                      title="Copy phone number"
-                    >
-                      {copiedField === 'phone' ? (
-                        <FiCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <FiCopy className="w-3 h-3" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="flex items-center justify-between py-3 border-b border-dashed border-border/60">
-                  <span className="text-muted font-medium flex items-center gap-1.5">
-                    <FiMail className="w-3 h-3 text-primary" />
-                    Email
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href="mailto:pede.pankaj@gmail.com"
-                      className="font-semibold  text-ink hover:text-primary transition-colors text-[11px] sm:text-xs truncate max-w-[150px] sm:max-w-none"
-                    >
-                      pede.pankaj@gmail.com
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('pede.pankaj@gmail.com', 'email')}
-                      className="text-muted hover:text-ink transition-colors p-1"
-                      title="Copy email address"
-                    >
-                      {copiedField === 'email' ? (
-                        <FiCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <FiCopy className="w-3 h-3" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Skills & Tech Logos Grouped by Category (Inline Row Layout) */}
-              <div className="mt-4">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-bold tracking-wider uppercase text-ink">
-                    CORE TOOLKIT & SKILLS
-                  </span>
-                </div>
-
-                <div className="divide-y divide-dashed divide-border/40">
-                  {skillCategories.map((group) => (
-                    <div
-                      key={group.category}
-                      className="flex items-center gap-2 sm:gap-3 py-1.5"
-                    >
-                      {/* Category Label (Inline Left) */}
-                      <span className="text-[9.5px] sm:text-[10px] font-bold tracking-wider uppercase text-muted shrink-0 w-[86px] sm:w-[98px] leading-tight">
-                        {group.category}
-                      </span>
-
-                      {/* Category Icons Row (Inline Right) */}
-                      <div className="flex flex-wrap items-center gap-1.5 flex-1">
-                        {group.skills.map((skill) => (
-                          <div
-                            key={skill.name}
-                            className="relative flex items-center justify-center group/skill"
-                          >
-                            {/* Styled Floating Tooltip */}
-                            <div className="opacity-0 group-hover/skill:opacity-100 group-hover/skill:-translate-y-1 transition-all duration-150 pointer-events-none absolute -top-8 bg-ink text-white text-[9.5px] font-semibold tracking-wide px-2 py-0.5 rounded shadow-md whitespace-nowrap z-50">
-                              {skill.name}
-                              <div className="w-1.5 h-1.5 bg-ink rotate-45 absolute -bottom-0.5 left-1/2 -translate-x-1/2"></div>
-                            </div>
-
-                            {/* Icon Tile (Full color by default, compact size) */}
-                            <div className="w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-lg border border-border bg-surface-soft hover:bg-surface hover:border-primary/60 hover:scale-110 hover:shadow-xs transition-all duration-200 flex items-center justify-center p-1.5 shadow-2xs cursor-pointer">
-                              {skill.iconSrc ? (
-                                <img
-                                  src={skill.iconSrc}
-                                  alt={skill.name}
-                                  className="w-full h-full object-contain"
-                                />
-                              ) : skill.CustomIcon ? (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <skill.CustomIcon />
-                                </div>
-                              ) : null}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Editorial Signature Quote */}
-              {/* <div className="mt-4 pt-3 border-t border-dashed border-border/80">
-                <p className="font-serif italic text-xs text-muted/90 leading-snug">
-                  "From complex infrastructure to the last human interaction."
-                </p>
               </div> */}
 
+              <div className="space-y-1.5 w-full">
+                {skillCategories.map((group) => (
+                  <div
+                    key={group.category}
+                    className="flex items-center gap-2 sm:gap-3 py-1"
+                  >
+                    {/* Category Label */}
+                    <span className="sm:text-[12px] font-semibold">
+                      {group.category}
+                    </span>
+
+                    {/* Category Icons Row */}
+                    <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                      {group.skills.map((skill) => (
+                        <div
+                          key={skill.name}
+                          className="relative flex items-center justify-center group/skill"
+                        >
+                          {/* Tooltip */}
+                          <div className="opacity-0 group-hover/skill:opacity-100 group-hover/skill:-translate-y-1 transition-all duration-150 pointer-events-none absolute -top-8 bg-ink text-white text-[9.5px] font-semibold tracking-wide px-2 py-0.5 rounded shadow-md whitespace-nowrap z-50">
+                            {skill.name}
+                            <div className="w-1.5 h-1.5 bg-ink rotate-45 absolute -bottom-0.5 left-1/2 -translate-x-1/2"></div>
+                          </div>
+
+                          {/* Icon Tile */}
+                          <div className="w-7 h-7 sm:w-[28px] sm:h-[28px] rounded-lg border border-border bg-surface-soft hover:bg-surface hover:border-primary/60 hover:scale-110 hover:shadow-xs transition-all duration-200 flex items-center justify-center p-1.5 shadow-2xs cursor-pointer">
+                            {skill.iconSrc ? (
+                              <img
+                                src={skill.iconSrc}
+                                alt={skill.name}
+                                className="w-full h-full object-contain"
+                              />
+                            ) : skill.CustomIcon ? (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <skill.CustomIcon />
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
+          </div>
+
+
+          {/* ========================================================
+              RIGHT COLUMN: 3D LANYARD ID CARD BADGE
+              Smooth Drop from Above, Dedicated Stage with Free Motion
+              ======================================================== */}
+          <div
+            className={`lg:col-span-4 xl:col-span-4 flex justify-center items-center order-1 lg:order-2 pt-0 pb-6 lg:py-0 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${mounted
+              ? 'opacity-100 translate-y-0 lg:translate-x-0'
+              : 'opacity-0 translate-y-3 lg:translate-y-0 lg:translate-x-8'
+              }`}
+          >
+            <HeroIdBadge mousePos={mousePos} />
           </div>
 
         </div>
 
         {/* 04. Minimal Scroll Indicator */}
-        <div className="flex justify-center mt-6 lg:mt-8">
+        <div className="flex justify-center mt-5">
           <button
             onClick={() => {
               const target = document.getElementById('learning-sharing') || document.querySelector('section:nth-of-type(2)');
